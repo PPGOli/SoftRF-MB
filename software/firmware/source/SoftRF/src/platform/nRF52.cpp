@@ -104,6 +104,12 @@ static uint32_t bootCount __attribute__ ((section (".noinit")));
 
 static uint8_t gpregret = 0;
 static uint8_t gpregret2 = 0;
+static bool bl_techo = false;
+static bool bl_t1000 = false;
+static bool bl_m1 = false;
+static bool bl_m3 = false;
+static bool bl_elecrow = false;
+static bool bl_nrf52 = false;
 
 static nRF52_board_id nRF52_board = NRF52_UNSUPPORTED;    /* default */
 static nRF52_display_id nRF52_display = EP_UNKNOWN;
@@ -127,7 +133,7 @@ const prototype_entry_t techo_prototype_boards[] = {
   { 0xf4e0f04ded1892da, NRF52_LILYGO_TECHO_REV_1, EP_GDEH0154D67, 0 }, /* green  */
   { 0x65ab5994ea2c9094, NRF52_LILYGO_TECHO_REV_1, EP_GDEH0154D67, 0 }, /* blue   */
   { 0x6460429ea6fb7e39, NRF52_NORDIC_PCA10059,    EP_UNKNOWN,     0 },
-/*{ 0x0b0e14e96a3beb79, NRF52_ELECROW_TN_M1,      EP_GDEH0154D67, 0 },*/
+  { 0xfad3a8a45934f51d, NRF52_ELECROW_TN_M1,      EP_GDEH0154D67, 0 },
 };
 
 PCF8563_Class *rtc = nullptr;
@@ -515,12 +521,19 @@ static void nRF52_setup()
   pinMode(PIN_LED3, INPUT);
   pinMode(PIN_LED4, INPUT);
 
-  nRF52_board = nRF52_bl_check("TECHOBOOT")   ? NRF52_LILYGO_TECHO_REV_2 :
-                nRF52_bl_check("T1000-E")     ? NRF52_SEEED_T1000E       :
-                nRF52_bl_check("ThinkNodeM1") ? NRF52_ELECROW_TN_M1      :
-                nRF52_bl_check("ThinkNodeM3") ? NRF52_ELECROW_TN_M3      :
-                nRF52_bl_check("ELECROWBOOT") ? NRF52_ELECROW_OTHER      :
-                nRF52_bl_check("NRF52BOOT")   ? NRF52_LILYGO_TECHO_REV_2 :
+  bl_techo = nRF52_bl_check("TECHOBOOT");
+  bl_t1000 = nRF52_bl_check("T1000-E");
+  bl_m1 = nRF52_bl_check("ThinkNodeM1");
+  bl_m3 = nRF52_bl_check("ThinkNodeM3");
+  bl_elecrow = nRF52_bl_check("ELECROWBOOT");
+  bl_nrf52 = nRF52_bl_check("NRF52BOOT");
+
+  nRF52_board = bl_techo   ? NRF52_LILYGO_TECHO_REV_2 :
+                bl_t1000   ? NRF52_SEEED_T1000E       :
+                bl_m1      ? NRF52_ELECROW_TN_M1      :
+                bl_m3      ? NRF52_ELECROW_TN_M3      :
+                bl_elecrow ? NRF52_ELECROW_OTHER      :
+                bl_nrf52   ? NRF52_LILYGO_TECHO_REV_2 :
                 NRF52_UNSUPPORTED;
 
   if (nRF52_board == NRF52_LILYGO_TECHO_REV_2) {
@@ -711,13 +724,13 @@ delay(150);
           bool chg_pwr = digitalRead(SOC_GPIO_PIN_M1_VUSB_SEN);
           if (! chg_pwr)   // if USB power is off
               pinMode(SOC_GPIO_PIN_M1_VUSB_SEN, INPUT_SENSE_HIGH);
-          pinMode(SOC_GPIO_PIN_M1_BUTTON1, INPUT_PULLUP);
+          pinMode(SOC_GPIO_PIN_M1_BUTTON2, INPUT_PULLUP);
           delay(100);
-          while (digitalRead(SOC_GPIO_PIN_M1_BUTTON1) == LOW) {
+          while (digitalRead(SOC_GPIO_PIN_M1_BUTTON2) == LOW) {
               delay(100);
               nRF52_WDT_fini();
           }
-          pinMode(SOC_GPIO_PIN_M1_BUTTON1, INPUT_PULLUP_SENSE);
+          pinMode(SOC_GPIO_PIN_M1_BUTTON2, INPUT_PULLUP_SENSE);
           pinMode(SOC_GPIO_PIN_IO_M1_PWR, INPUT);
           NRF_GPIO->LATCH = 0xFFFFFFFF;
           NRF_POWER->GPREGRET = DFU_MAGIC_SKIP;
@@ -732,7 +745,7 @@ delay(150);
 #endif /* ARDUINO_ARCH_MBED */
 #endif
     pinMode(SOC_GPIO_PIN_M1_VUSB_SEN, INPUT);
-    pinMode(SOC_GPIO_PIN_M1_BUTTON1, INPUT_PULLUP);
+    pinMode(SOC_GPIO_PIN_M1_BUTTON2, INPUT_PULLUP);
     digitalWrite(SOC_GPIO_PIN_IO_M1_PWR, HIGH);
     pinMode(SOC_GPIO_PIN_IO_M1_PWR, OUTPUT);
   }
@@ -2226,7 +2239,7 @@ if (reason != SOFTRF_SHUTDOWN_CHARGE) {
       break;
 
     case NRF52_ELECROW_TN_M1:
-      mode_button_pin = SOC_GPIO_PIN_M1_BUTTON1;
+      mode_button_pin = SOC_GPIO_PIN_M1_BUTTON2;
       pinMode(mode_button_pin, INPUT_PULLUP);
       break;
 
@@ -3095,8 +3108,7 @@ static byte nRF52_Display_setup()
 
     /* EPD back light off */
     pinMode(SOC_GPIO_PIN_EPD_BLGT, OUTPUT);
-    digitalWrite(SOC_GPIO_PIN_EPD_BLGT, nRF52_board == NRF52_ELECROW_TN_M1 ?
-                                        HIGH : LOW);
+    digitalWrite(SOC_GPIO_PIN_EPD_BLGT, LOW);
 #endif /* USE_EPAPER */
   }
 
@@ -3403,9 +3415,17 @@ void handleEvent(AceButton* button, uint8_t eventType,
           EPD_Mode(screen_saver);    // if screen_saver then redraws current page/mode
           screen_saver = false;
 
-        } else if (button == &button_2) {    // touch
-          if (! screen_saver)
+        } else if (button == &button_2) {    // M1 P1.07 / T-Echo pad
+          if (nRF52_board == NRF52_ELECROW_TN_M1) {
+              if (EPD_view_mode != VIEW_CHANGE_SETTINGS &&
+                  EPD_view_mode != VIEW_SAVE_SETTINGS)
+                  EPD_ModePrev(screen_saver);
+              else
+                  EPD_Up();
+          } else if (! screen_saver) {
               EPD_Up();
+          }
+          screen_saver = false;
         }
 #endif
       }
@@ -3459,18 +3479,24 @@ void handleEvent(AceButton* button, uint8_t eventType,
             EPD_view_mode = VIEW_SAVE_SETTINGS;
             //Serial.println(F("Switching to save-settings screen..."));
 
-        } else {   // view_modes other than CONF: toggle backlight
-            //Serial.println(F("kEventDoubleClicked."));
-            // as it happens, SOC_GPIO_PIN_EPD_M1_BLGT == SOC_GPIO_PIN_EPD_BLGT
+        } else if (nRF52_board != NRF52_ELECROW_TN_M1) {   // T-Echo: existing backlight toggle
             digitalWrite(SOC_GPIO_PIN_EPD_BLGT, 1-digitalRead(SOC_GPIO_PIN_EPD_BLGT));
         }
       }
 #endif
 
-      } else if (button == &button_2) {    // double-touch
+      } else if (button == &button_2) {    // P1.07 / second M1 button
 #if defined(USE_EPAPER)
-        if (! screen_saver)
+        if (nRF52_board == NRF52_ELECROW_TN_M1) {
+            if (EPD_view_mode == VIEW_CHANGE_SETTINGS) {
+                EPD_chgconf_prev();
+            } else if (EPD_view_mode != VIEW_MODE_CONF &&
+                       EPD_view_mode != VIEW_SAVE_SETTINGS) {
+                digitalWrite(SOC_GPIO_PIN_EPD_BLGT, 1-digitalRead(SOC_GPIO_PIN_EPD_BLGT));
+            }
+        } else if (! screen_saver) {
             EPD_Down();
+        }
 #endif
                  // more TBD <<< Vlad does stuff here
       }
@@ -3494,11 +3520,6 @@ void handleEvent(AceButton* button, uint8_t eventType,
             // ignore the other colors here
         }
 
-        if (nRF52_board == NRF52_ELECROW_TN_M1) {
-            digitalWrite(SOC_GPIO_LED_M1_RED,  LOW);
-            digitalWrite(SOC_GPIO_LED_M1_BLUE, HIGH);
-        }
-
         if (nRF52_board == NRF52_ELECROW_TN_M3) {
             digitalWrite(SOC_GPIO_LED_M3_RED,   LOW);
             digitalWrite(SOC_GPIO_LED_M3_GREEN, HIGH);
@@ -3510,14 +3531,28 @@ void handleEvent(AceButton* button, uint8_t eventType,
             digitalWrite(SOC_GPIO_LED_T1000_GREEN, LOW);
         }
 
-        shutdown(SOFTRF_SHUTDOWN_BUTTON);
+          if (nRF52_board == NRF52_ELECROW_TN_M1) {
+#if defined(USE_EPAPER)
+            nRF52_Display_blank();
+#endif
+        } else {
+            shutdown(SOFTRF_SHUTDOWN_BUTTON);
+        }
         //Serial.println(F("This will never be printed."));
       
       } else if (button == &button_2) {    // long touch
 #if defined(USE_EPAPER)
-        if (digitalRead(mode_button_pin) != LOW)     // long-touch without push
+        if (nRF52_board != NRF52_ELECROW_TN_M1 &&
+            digitalRead(mode_button_pin) != LOW)     // long-touch without push
             nRF52_Display_blank();
 #endif
+
+        if (nRF52_board == NRF52_ELECROW_TN_M1) {
+            digitalWrite(SOC_GPIO_LED_M1_RED,  LOW);
+            digitalWrite(SOC_GPIO_LED_M1_BLUE, HIGH);
+            screen_saver = true;
+            shutdown(SOFTRF_SHUTDOWN_BUTTON);
+        }
       }
 
       break;
@@ -3543,8 +3578,8 @@ static void nRF52_Button_setup()
       break;
 
     case NRF52_ELECROW_TN_M1:
-      mode_button_pin = SOC_GPIO_PIN_M1_BUTTON1;
-      up_button_pin   = SOC_GPIO_PIN_M1_BUTTON2;
+      mode_button_pin = SOC_GPIO_PIN_M1_BUTTON2;
+      up_button_pin   = SOC_GPIO_PIN_M1_BUTTON1;
       break;
 
     case NRF52_ELECROW_TN_M3:
@@ -3581,7 +3616,7 @@ static void nRF52_Button_setup()
   // level events.
   ButtonConfig* ModeButtonConfig = button_1.getButtonConfig();
   ModeButtonConfig->setEventHandler(handleEvent);
-  //ModeButtonConfig->setFeature(ButtonConfig::kFeatureClick);      // <<< why is this line skipped?
+  ModeButtonConfig->setFeature(ButtonConfig::kFeatureClick);
   ModeButtonConfig->setFeature(ButtonConfig::kFeatureDoubleClick);
   ModeButtonConfig->setFeature(ButtonConfig::kFeatureLongPress);
   ModeButtonConfig->setFeature(ButtonConfig::kFeatureSuppressAfterClick);
@@ -3609,8 +3644,6 @@ static void nRF52_Button_setup()
   UpButtonConfig->setDoubleClickDelay(600);
   UpButtonConfig->setLongPressDelay(2000);
 
-//  attachInterrupt(digitalPinToInterrupt(mode_button_pin), onModeButtonEvent, CHANGE );  <<< why is this commented out?
-
   if (up_button_pin != SOC_UNUSED_PIN) {
       attachInterrupt(digitalPinToInterrupt(up_button_pin),   onUpButtonEvent,   CHANGE );   // <<< why needed?
   }
@@ -3618,7 +3651,77 @@ static void nRF52_Button_setup()
 
 static void nRF52_Button_loop()
 {
-  button_1.check();           // <<< this is NOT interrupt-driven
+  {
+    static bool boot_sig_reported = false;
+    if (!boot_sig_reported) {
+      Serial.printf("BOOTLOADER SIG TECHO=%d T1000=%d M1=%d M3=%d ELECROW=%d NRF52=%d\r\n",
+                    bl_techo, bl_t1000, bl_m1, bl_m3, bl_elecrow, bl_nrf52);
+      Serial.printf("DEVICE ID 0x%08x%08x\r\n", DEVICE_ID_HIGH, DEVICE_ID_LOW);
+      boot_sig_reported = true;
+    }
+    static uint32_t probe_marker = 0;
+    static uint8_t m1_fk_last = 2;
+    static uint8_t m1_tk_last = 2;
+    uint8_t m1_fk = digitalRead(SOC_GPIO_PIN_M1_BUTTON1);
+    uint8_t m1_tk = digitalRead(SOC_GPIO_PIN_M1_BUTTON2);
+
+    if (m1_fk != m1_fk_last || m1_tk != m1_tk_last ||
+        (millis() - probe_marker >= 1000)) {
+      Serial.printf("BUTTON PROBE FK(P1.07)=%d TK(P1.10)=%d board=%d\r\n",
+                    m1_fk, m1_tk, nRF52_board);
+      m1_fk_last = m1_fk;
+      m1_tk_last = m1_tk;
+      probe_marker = millis();
+    }
+  }
+
+  if (nRF52_board == NRF52_ELECROW_TN_M1) {
+    static uint8_t m1_last_sample = HIGH;
+    static uint8_t m1_stable_state = HIGH;
+    static uint32_t m1_last_change = 0;
+    static uint32_t m1_press_start = 0;
+    static uint32_t m1_click_pending_since = 0;
+    static bool m1_pressed = false;
+
+    uint8_t sample = digitalRead(mode_button_pin);
+    uint32_t now = millis();
+
+    if (sample != m1_last_sample) {
+      m1_last_sample = sample;
+      m1_last_change = now;
+    }
+
+    if ((now - m1_last_change >= 20) && m1_stable_state != m1_last_sample) {
+      m1_stable_state = m1_last_sample;
+
+      if (m1_stable_state == LOW) {
+        m1_pressed = true;
+        m1_press_start = now;
+      } else if (m1_pressed) {
+        m1_pressed = false;
+        uint32_t duration = now - m1_press_start;
+
+        if (duration >= 2000) {
+          m1_click_pending_since = 0;
+          handleEvent(&button_1, AceButton::kEventLongPressed, LOW);
+        } else if (m1_click_pending_since != 0 &&
+                   (now - m1_click_pending_since) <= 600) {
+          m1_click_pending_since = 0;
+          handleEvent(&button_1, AceButton::kEventDoubleClicked, LOW);
+        } else {
+          m1_click_pending_since = now;
+        }
+      }
+    }
+
+    if (m1_click_pending_since != 0 &&
+        (now - m1_click_pending_since) > 600) {
+      m1_click_pending_since = 0;
+      handleEvent(&button_1, AceButton::kEventClicked, LOW);
+    }
+  } else {
+    button_1.check();
+  }
 
   switch (nRF52_board)
   {

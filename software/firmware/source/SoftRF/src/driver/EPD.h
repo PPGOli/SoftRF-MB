@@ -224,6 +224,7 @@ void EPD_info1();
 void EPD_info2(int, char *, char *, char *);
 
 void EPD_Mode(bool same_page);
+void EPD_ModePrev(bool same_page);
 void EPD_Up();
 void EPD_Down();
 void EPD_Message(const char *, const char *);

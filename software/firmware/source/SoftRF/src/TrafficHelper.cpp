@@ -1945,8 +1945,12 @@ if (fop->protocol == RF_PROTOCOL_ADSB_1090 && (settings->debug_flags & DEBUG_DEE
     }
 
 #if defined(USE_EPAPER)
-    if (alarmcount)
+    if (alarmcount) {
         screen_saver_timer = millis();
+        screen_saver = false;
+        EPD_view_mode = VIEW_MODE_RADAR;
+        EPD_vmode_updated = true;
+    }
 #endif
 
     if (sound_alarm_level > ALARM_LEVEL_CLOSE) {   // implies mfop != NULL
