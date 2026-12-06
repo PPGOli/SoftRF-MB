@@ -9,6 +9,7 @@ DIY, multifunctional, compatible, sub-1 GHz ISM band radio based proximity aware
 
 ### Latest major additions:
 
+* OO210: fixes Thinknode M1 button functions. [Download the OO210 nRF52 release](https://github.com/PPGOli/SoftRF-MB/releases/tag/OO210)
 * vMB208: supports FANET messaging and connected apps
 * vMB204: allows FANET+PAW+FLR+ADSL multiprotocol mode, revised relaying again
 * vMB203: supports FLARM (PFLAM) messaging
