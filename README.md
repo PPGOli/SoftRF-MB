@@ -5,8 +5,8 @@ DIY, multifunctional, compatible, sub-1 GHz ISM band radio based proximity aware
 [User Guide](https://github.com/moshe-braner/SoftRF/blob/master/software/firmware/documentation/SoftRF_MB_user_guide.txt)
 <br>
 
-![Elecrow ThinkNode M1](documents/images/thinknode-m1.jpg)
-Photo: [Atlavox](https://atlavox.com/products/thinknode-m1).
+![Elecrow ThinkNode M1](documents/images/thinknode-m1.webp)
+Photo: [Elecrow](https://www.elecrow.com/thinknode-m1-meshtastic-lora-signal-transceiver-powered-by-nrf52840-with-154-screen-support-gps.html).
 
 ### Latest major additions:
 
