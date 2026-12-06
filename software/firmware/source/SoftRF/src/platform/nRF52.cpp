@@ -3417,7 +3417,10 @@ void handleEvent(AceButton* button, uint8_t eventType,
 
         } else if (button == &button_2) {    // M1 P1.07 / T-Echo pad
           if (nRF52_board == NRF52_ELECROW_TN_M1) {
-              if (EPD_view_mode != VIEW_CHANGE_SETTINGS &&
+              if (EPD_view_mode == VIEW_MODE_RADAR) {
+                  if (screen_saver) EPD_Mode(true);
+                  EPD_radar_zoom();
+              } else if (EPD_view_mode != VIEW_CHANGE_SETTINGS &&
                   EPD_view_mode != VIEW_SAVE_SETTINGS)
                   EPD_ModePrev(screen_saver);
               else
@@ -3488,7 +3491,11 @@ void handleEvent(AceButton* button, uint8_t eventType,
       } else if (button == &button_2) {    // P1.07 / second M1 button
 #if defined(USE_EPAPER)
         if (nRF52_board == NRF52_ELECROW_TN_M1) {
-            if (EPD_view_mode == VIEW_CHANGE_SETTINGS) {
+            if (EPD_view_mode == VIEW_MODE_RADAR) {
+                if (screen_saver) EPD_Mode(true);
+                screen_saver = false;
+                EPD_radar_unzoom(false);
+            } else if (EPD_view_mode == VIEW_CHANGE_SETTINGS) {
                 EPD_chgconf_prev();
             } else if (EPD_view_mode != VIEW_MODE_CONF &&
                        EPD_view_mode != VIEW_SAVE_SETTINGS) {

@@ -71,6 +71,7 @@ enum
 	VIEW_MODE_TIME,
 	VIEW_MODE_IMU,
 	VIEW_MODE_CONF,
+	VIEW_MODE_WIND,
 	VIEW_MODES_COUNT,
 	VIEW_CHANGE_SETTINGS,     // only reached via double-click on VIEW_MODE_CONF
 	VIEW_SAVE_SETTINGS,
@@ -237,7 +238,9 @@ void EPD_status_prev();
 void EPD_radar_setup();
 void EPD_radar_loop();
 void EPD_radar_zoom();
-void EPD_radar_unzoom();
+void EPD_radar_unzoom(bool wrap = true);
+
+void EPD_wind_loop();
 
 void EPD_text_setup();
 void EPD_text_loop();

@@ -201,6 +201,9 @@ bool EPD_setup(bool splash_screen)
   EPD_time_setup();
   EPD_imu_setup();
 
+  if (hw_info.model == SOFTRF_MODEL_HANDHELD)
+    EPD_pages_mask |= (1 << VIEW_MODE_WIND);
+
   EPD_view_mode = ui->viewmode;   // default initial EPD page
 
   if (EPD_pages_mask & (1 << EPD_view_mode) == 0) {
@@ -513,6 +516,9 @@ void EPD_loop()
       {
       case VIEW_MODE_RADAR:
         EPD_radar_loop();
+        break;
+      case VIEW_MODE_WIND:
+        EPD_wind_loop();
         break;
       case VIEW_MODE_TEXT:
         EPD_text_loop();

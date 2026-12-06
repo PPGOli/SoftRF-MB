@@ -3,3 +3,7 @@
 * **OTA** folder contains the firmare in ZIP format. It is useful for installation/update of the SoftRF device by means of [**adafruit-nrfutil**](https://github.com/adafruit/Adafruit_nRF52_nrfutil) utility (over USB CDC) or BLE OTA application, such as [**Bluefruit LE Connect**](https://play.google.com/store/apps/details?id=com.adafruit.bluefruit.le.connect) or [**nRF Connect for Mobile**](https://play.google.com/store/apps/details?id=no.nordicsemi.android.mcp).
 
 The `oo210` archives contain the branch build, which identifies itself as firmware version `OO210`.
+
+The `oo212` archives contain the branch build identifying itself as firmware version `OO212`.
+
+The `oo213` archives contain the branch build identifying itself as firmware version `OO213`.
